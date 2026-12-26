@@ -1,0 +1,26 @@
+/* The daily word search board. Sits inside the studio site's daily page. */
+#words{display:flex;flex-wrap:wrap;gap:4px 16px;align-content:start;margin:0;padding:0;list-style:none;font:600 20px/1.35 Fredoka,sans-serif;letter-spacing:.05em}
+#words li.done{text-decoration:line-through;text-decoration-thickness:2px;opacity:.6}
+#theme{font:600 22px/1.2 Fredoka,sans-serif;letter-spacing:0;color:var(--navy);margin:0}
+#chart{position:relative;width:min(100%,560px,max(300px,calc(100svh - 130px)));aspect-ratio:1;justify-self:center;background:#fffdf780;border-radius:20px;container-type:inline-size}
+#board{display:grid;grid-template-columns:repeat(var(--n),1fr);width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#daily #board button{border-radius:0;background:none;padding:0;min-width:0;min-height:0;display:grid;place-items:center;font:600 calc(100cqw/var(--n)*.46)/1 Fredoka,sans-serif;position:relative;touch-action:none}
+#board button:before{content:'';position:absolute;inset:2px;border-radius:20%;background:#fffdf7;box-shadow:0 2px 0 #14395130}
+#board .v:before{background:#ffdcbd}
+#board .v span{color:#97341d;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+#board .f:before{background:#bfe3d3}
+#board .on:before{background:#8fe6d2}
+#board .tip:before{background:var(--navy)}
+#board .tip span{color:#fff}
+#board .mark:before{background:#ffdb75;box-shadow:inset 0 0 0 3px var(--go)}
+#board .bad:before{background:#ffc9ba;box-shadow:inset 0 0 0 3px var(--go)}
+#board .bad span,#board .mark span{color:var(--navy)}
+#board span{position:relative;z-index:2;pointer-events:none}
+#lines{position:absolute;z-index:1;inset:0;width:100%;height:100%;pointer-events:none}
+#lines polyline{fill:none;stroke-linejoin:round;stroke-linecap:round;stroke:#086e70;opacity:.3;stroke-width:.16}
+#lines polyline.now{opacity:.85;stroke-width:.1}
+#daily #hint{background:var(--navy);color:#fff}
+.show{display:flex;gap:14px;align-items:center;font-size:15px;margin:6px 0 0}
+.show svg{flex:none;width:132px;height:90px}
+@media(max-width:700px) and (orientation:portrait),(max-width:560px){#words{justify-content:center;font-size:18px}#theme{text-align:center;font-size:18px}.duo{display:flex;flex-direction:column}.duo .side{display:contents}#list{order:-1}#chart{align-self:center}.duo .side>*{width:100%}#msg{text-align:center}}
+@media(orientation:landscape) and (max-height:540px){#chart{width:min(calc(100svh - 16px),46vw)}#words{font-size:17px}#theme{font-size:17px}}
