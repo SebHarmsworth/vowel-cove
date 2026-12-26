@@ -1860,7 +1860,9 @@ const DAILY=`040b0j WIMIWTNOMEETNOSRESNWTHOON
 
 // The daily word search. The page around it, the streak and the week come from the studio site's daily/shell.js.
 const SKY=[['#d6f1f3','#76bcbe'],['#ffe1bd','#f0a35e'],['#dff0c4','#9cc46a'],['#dfeaf7','#8fb8dc'],['#ffdcd6','#f39a86'],['#fff0c9','#eec04a'],['#cfe9f5','#6cb3d6']]
-let api,n,theme,words,letters,answers,path,tiles=[],msg='',mark=-1,bad=-1
+// Restart lives here rather than in the page, so the page and this file never have to change together.
+const re=mk('button','',$('undo').parentNode),again=mk('button');re.type=again.type='button';re.id='re';re.textContent='Restart';again.id='again';again.textContent='Play it again';$('next').after(again)
+let before=null,api,n,theme,words,letters,answers,path,tiles=[],msg='',mark=-1,bad=-1
 const H=()=>api.h,found=k=>H().found[k],won=()=>words.every((w,k)=>found(k)),text=p=>p.map(i=>letters[i]).join('')
 function puzzle(day){
   const [a,L]=DAILY[day%DAILY.length].split(' '),c=a.match(/../g).map(x=>parseInt(x,36)),t=THEMES[c[0]]
@@ -1869,7 +1871,7 @@ function puzzle(day){
 function load(a){
   api=a;({theme,words,letters,n}=puzzle(api.day))
   const h=H();if(!h.found){h.found=words.map(()=>0);h.hinted=words.map(()=>0);h.traps=0}
-  answers=words.map(w=>search(n,w,letters).wins[0]);path=[];mark=bad=-1
+  answers=words.map(w=>search(n,w,letters).wins[0]);path=[];mark=bad=-1;before=null
   const s=SKY[api.day%7];$('daily').style.setProperty('--bg',s[0]);$('daily').style.setProperty('--water',s[1]);$('daily').style.setProperty('--n',n)
   $('theme').textContent=theme;$('lines').setAttribute('viewBox',`0 0 ${n} ${n}`)
   tiles=[...letters].map((c,j)=>{const b=mk('button');b.type='button';b.dataset.i=j;mk('span','',b).textContent=c;return b})
@@ -1886,8 +1888,8 @@ function paint(){
   $('lines').replaceChildren(...answers.filter((a,k)=>found(k)).map(a=>line(a)),line(path,'now'))
   $('words').replaceChildren(...words.map((x,k)=>{const li=mk('li',found(k)?'done':'');li.textContent=x;if(found(k))li.setAttribute('aria-label',x+', found');return li}))
   const D=api.done;$('msg').className=w?'win':''
-  $('msg').textContent=w&&D?`All ${words.length} found in ${api.clock(D[0])}. ${D[1]?'':'No hints, either.'}`:msg
-  $('undo').disabled=$('reset').disabled=!path.length;for(const b of['undo','reset','hint'])$(b).hidden=w
+  $('msg').textContent=w&&D?`All ${words.length} found${H().again?'. Your first go, '+api.clock(D[0])+', is the one we keep.':` in ${api.clock(D[0])}. ${D[1]?'':'No hints, either.'}`}`:msg
+  $('reset').disabled=!path.length;$('undo').disabled=!path.length&&!before;re.disabled=!path.length&&!words.some((x,k)=>found(k));for(const b of['undo','reset','hint','re'])$(b).hidden=w;again.hidden=!w
 }
 // Does the path spell a listed word, from either end?
 function judge(){
@@ -1905,6 +1907,7 @@ function judge(){
 }
 function step(i,drag){
   if(won())return
+  before=null
   api.begin()
   if(path.at(-1)===i&&!drag)path.pop()
   else if(path.length>1&&path.at(-2)===i)path.pop()
@@ -1941,10 +1944,16 @@ $('board').addEventListener('pointermove',e=>{
 })
 for(const t of['pointerup','pointercancel'])$('board').addEventListener(t,e=>{if(drag&&drag.id===e.pointerId)drag=null})
 $('board').addEventListener('click',e=>{if(e.detail===0){const b=e.target.closest('button');if(b)step(+b.dataset.i,false)}})
-$('undo').onclick=()=>{path.pop();mark=bad=-1;msg=path.length?text(path):'Tap a letter to start.';paint()}
+// The first go is the one that counts: the clock, hints and traps carry on through a restart, and a finished result is never replaced.
+function restart(){
+  const h=H(),w=won();before=w?null:{f:h.found,p:path};if(w)h.again=1
+  h.found=words.map(()=>0);path=[];mark=bad=-1;api.save();msg=w?'Drag or tap from letter to letter.':'Started again. Undo brings it back.';paint()
+}
+re.onclick=again.onclick=restart
+$('undo').onclick=()=>{if(before){H().found=before.f;path=before.p;before=null;api.save()}else path.pop();mark=bad=-1;msg=path.length?text(path):'Tap a letter to start.';paint()}
 $('reset').onclick=()=>{path=[];bad=mark=-1;msg='Tap a letter to start.';paint()}
 $('hint').onclick=()=>{
-  api.begin();bad=-1;let k=-1,a
+  api.begin();before=null;bad=-1;let k=-1,a
   if(path.length)k=answers.findIndex((x,y)=>{if(found(y))return false;for(const z of[x,[...x].reverse()])if(path.every((p,t)=>p===z[t])){a=z;return true}return false})
   if(k<0){msg=path.length>1?'That path was a dead end, so it’s cleared. ':'';path=[];k=words.findIndex((x,q)=>!found(q));a=answers[k]}else msg=''
   mark=a[path.length];H().hints++;H().hinted[k]=1;api.save()
@@ -1954,7 +1963,7 @@ document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||e.target.id==='text')return
   const d={ArrowUp:-n,ArrowDown:n,ArrowLeft:-1,ArrowRight:1}[e.key],i=tiles.indexOf(document.activeElement)
   if(d&&i>=0){e.preventDefault();if(i+d>=0&&i+d<n*n&&adjacent(n,i,i+d))tiles[i+d].focus()}
-  const id={z:'undo',Backspace:'undo',c:'reset',h:'hint'}[e.key]
+  const id={z:'undo',Backspace:'undo',c:'reset',h:'hint',x:'re'}[e.key]
   if(id&&!$(id).hidden&&!$(id).disabled){e.preventDefault();$(id).click()}
 })
 DailyShell({key:'vowel-cove-daily-v1',name:'Vowel Cove',title:'Today’s word search',what:'word search',url:'https://sebharmsworth.github.io/seagullscantfly/daily/search/',load,note(t){msg=t;paint()},
